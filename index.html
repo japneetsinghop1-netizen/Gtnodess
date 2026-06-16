@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GT Nodes | Elite Game Hosting</title>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+        
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Inter', sans-serif; 
+        }
+        
+        body {
+            background: #000 url('background.jpg') no-repeat center center fixed;
+            background-size: cover;
+            color: #fff;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, rgba(10, 10, 10, 0.4) 0%, rgba(0, 0, 0, 0.8) 100%);
+            backdrop-filter: blur(2px); z-index: -1;
+        }
+
+        /* --- AUTH & POPUP SYSTEM STYLE START --- */
+        .auth-overlay, .panel-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(15px);
+            z-index: 9999; display: flex; justify-content: center; align-items: center;
+        }
+        .panel-overlay { z-index: 10000; display: none; }
+        
+        .auth-box, .panel-box {
+            background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px; border-radius: 24px; width: 100%; max-width: 420px;
+            text-align: center; backdrop-filter: blur(20px); box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .auth-box h2, .panel-box h2 { font-size: 2rem; margin-bottom: 20px; color: #fff; }
+        .auth-box h2 span, .panel-box h2 span { color: #00d4ff; }
+        
+        .auth-box input {
+            width: 100%; padding: 14px; margin-bottom: 15px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);
+            color: #fff; font-size: 1rem; outline: none; transition: 0.3s;
+        }
+        .auth-box input:focus { border-color: #00d4ff; background: rgba(255,255,255,0.1); }
+        
+        .auth-btn, .panel-btn {
+            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            background: #00d4ff; color: #000; font-weight: 700; font-size: 1rem;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        .auth-btn:hover, .panel-btn:hover { transform: translateY(-3px); filter: brightness(1.2); }
+        
+        .panel-btn-cancel {
+            background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255,255,255,0.1); margin-top: 10px;
+        }
+        
+        .auth-toggle { margin-top: 20px; color: #aaa; font-size: 0.9rem; }
+        .auth-toggle span { color: #00d4ff; cursor: pointer; font-weight: 600; }
+        
+        .notification-msg {
+            font-size: 0.95rem; margin-bottom: 15px; padding: 10px; border-radius: 8px; display: none;
+        }
+        .error-msg { background: rgba(255, 75, 75, 0.1); color: #ff4b4b; border: 1px solid rgba(255, 75, 75, 0.2); }
+        .success-msg { background: rgba(0, 212, 255, 0.1); color: #00d4ff; border: 1px solid rgba(0, 212, 255, 0.2); }
+        
+        .panel-text { color: #ccc; font-size: 1rem; text-align: left; line-height: 1.6; margin-bottom: 25px; }
+
+        /* User Profile UI Components */
+        .user-badge-hero {
+            background: rgba(0, 212, 255, 0.07); border: 1px solid rgba(0, 212, 255, 0.2);
+            padding: 8px 16px; border-radius: 50px; display: inline-flex; align-items: center;
+            gap: 10px; margin-bottom: 20px; font-size: 0.9rem; font-weight: 600; color: #00d4ff;
+        }
+        .logout-link {
+            color: #ff4b4b !important; font-size: 0.85rem !important; cursor: pointer; font-weight: 700; text-transform: uppercase;
+        }
+        .logout-link:hover { color: #ff2a2a !important; padding-left: 0 !important; }
+
+        .side-menu-profile {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 20px; margin-bottom: 10px;
+        }
+        .side-menu-profile h4 { font-size: 1.2rem; color: #00d4ff; font-weight: 800; }
+        .side-menu-profile p { font-size: 0.85rem; color: #888; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; }
+        /* --- AUTH & POPUP SYSTEM STYLE END --- */
+
+        nav {
+            position: fixed; top: 0; width: 100%; padding: 15px 8%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255, 255, 255, 0.02); 
+            backdrop-filter: blur(20px);
+            z-index: 1000; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .logo-container { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .nav-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(255,255,255,0.2); }
+        .logo-text { font-size: 1.6rem; font-weight: 900; color: #00d4ff; text-transform: uppercase; letter-spacing: -1px; }
+        .logo-text span { color: #fff; }
+
+        .menu-btn { cursor: pointer; display: flex; flex-direction: column; gap: 7px; z-index: 2001; }
+        .menu-btn span { display: block; width: 30px; height: 3px; background: #00d4ff; border-radius: 10px; transition: 0.4s; }
+        .menu-btn.open span:nth-child(1) { transform: translateY(10px) rotate(45deg); }
+        .menu-btn.open span:nth-child(2) { opacity: 0; }
+        .menu-btn.open span:nth-child(3) { transform: translateY(-10px) rotate(-45deg); }
+
+        .side-menu {
+            position: fixed; top: 0; right: -350px; width: 320px; height: 100%;
+            background: rgba(5, 5, 5, 0.98); backdrop-filter: blur(30px);
+            z-index: 2000; padding: 40px 40px; display: flex; flex-direction: column; gap: 25px; justify-content: center;
+            transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1); border-left: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .side-menu.active { right: 0; }
+        .side-menu a { color: #fff; text-decoration: none; font-size: 1.2rem; font-weight: 600; transition: 0.3s; opacity: 0.7; }
+        .side-menu a:hover { color: #00d4ff; opacity: 1; padding-left: 10px; }
+
+        .hero { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 20px; }
+        .hero h1 { font-size: clamp(4rem, 15vw, 8rem); font-weight: 900; line-height: 1; margin-bottom: 20px; text-transform: uppercase; }
+        .hero h1 span { color: #00d4ff; text-shadow: 0 0 50px rgba(0, 212, 255, 0.3); }
+        .hero p { font-size: 1.2rem; color: #aaa; margin-bottom: 40px; max-width: 650px; }
+
+        .btn { padding: 16px 40px; border-radius: 14px; text-decoration: none; font-weight: 700; transition: 0.3s ease; cursor: pointer; display: inline-block; border: none; }
+        .btn-blue { background: #00d4ff; color: #000; box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2); }
+        .btn-outline { border: 1px solid rgba(255,255,255,0.1); color: #fff; background: rgba(255,255,255,0.03); }
+        .btn:hover { transform: translateY(-5px); filter: brightness(1.2); }
+
+        .section { padding: 80px 8%; max-width: 1500px; margin: 0 auto; text-align: center; }
+        h2 { font-size: 3rem; font-weight: 800; margin-bottom: 50px; letter-spacing: -1px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+        
+        .card { 
+            background: rgba(255, 255, 255, 0.03); padding: 50px 30px; border-radius: 28px; 
+            border: 1px solid rgba(255, 255, 255, 0.08); transition: 0.4s ease;
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        .card:hover { border-color: #00d4ff; background: rgba(255, 255, 255, 0.07); transform: translateY(-10px); }
+        
+        .price { font-size: 3.2rem; font-weight: 900; color: #00d4ff; margin: 20px 0; letter-spacing: -2px; }
+        h3 { font-size: 1.5rem; font-weight: 700; opacity: 0.9; }
+
+        .dc-btn { 
+            display: inline-block; background: #00d4ff; color: #000; padding: 16px; 
+            border-radius: 14px; text-decoration: none; font-weight: 700; width: 100%; 
+            margin-top: 25px; transition: 0.3s; text-align: center; border: none;
+            box-shadow: 0 5px 15px rgba(0, 212, 255, 0.1);
+        }
+        .dc-btn:hover { color: #fff; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0, 212, 255, 0.3); }
+
+        @media (max-width: 768px) { 
+            .hero-btns { flex-direction: column; width: 100%; gap: 15px; }
+            .section { padding: 60px 20px; }
+            h2 { font-size: 2.2rem; }
+            .side-menu { justify-content: flex-start; padding-top: 100px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-box" id="registerBox">
+            <h2>GT <span>Register</span></h2>
+            <div class="notification-msg error-msg" id="regError"></div>
+            <div class="notification-msg success-msg" id="regSuccess"></div>
+            <input type="text" id="regUser" placeholder="Username" required>
+            <input type="email" id="regEmail" placeholder="Email Address" required>
+            <input type="password" id="regPass" placeholder="Password" required>
+            <button class="auth-btn" onclick="handleRegister()">Register</button>
+            <div class="auth-toggle">Already registered? <span onclick="switchAuth('login')">Login here</span></div>
+        </div>
+        
+        <div class="auth-box" id="loginBox" style="display: none;">
+            <h2>GT <span>Login</span></h2>
+            <div class="notification-msg error-msg" id="loginError"></div>
+            <input type="email" id="loginEmail" placeholder="Email Address" required>
+            <input type="password" id="loginPass" placeholder="Password" required>
+            <button class="auth-btn" onclick="handleLogin()">Login</button>
+            <div class="auth-toggle">Don't have an account? <span onclick="switchAuth('register')">Register here</span></div>
+        </div>
+    </div>
+    <div class="panel-overlay" id="panelNoticeOverlay">
+        <div class="panel-box">
+            <h2>Panel <span>Notice</span></h2>
+            <div class="panel-text">
+                Before logging in here, you must verify your email. Please go to our <strong>Community Discord</strong>, create a ticket, and complete your email verification. <br><br>
+                <span style="color: #ff4b4b; font-weight: 600;">Important:</span> If you attempt to log in before verification, you will get an error.
+            </div>
+            <button class="panel-btn" onclick="proceedToPanel()">Proceed to Panel</button>
+            <button class="panel-btn panel-btn-cancel" onclick="closePanelNotice()">Cancel</button>
+        </div>
+    </div>
+    <nav id="navbar">
+        <div class="logo-container" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+            <img src="gtnodes.jpg" alt="GT" class="nav-logo">
+            <div class="logo-text">GT <span>Nodes</span></div>
+        </div>
+        <div class="menu-btn" id="menuBtn"><span></span><span></span><span></span></div>
+    </nav>
+
+    <div class="side-menu" id="sideMenu">
+        <div class="side-menu-profile" id="sideMenuProfile">
+            <h4 id="sideNavUser">Username</h4>
+            <p id="sideNavEmail">email@domain.com</p>
+            <span class="logout-link" onclick="handleLogout()">Logout</span>
+        </div>
+        <a href="#free" onclick="toggleMenu()">Free Plans</a>
+        <a href="#paid" onclick="toggleMenu()">Paid Plans</a>
+        <a href="javascript:void(0)" onclick="showPanelNotice()">Panel</a>
+        <a href="https://discord.gg/jXbvD8A7Kh" target="_blank">Community</a>
+        <a href="status.html">Status</a>
+    </div>
+
+    <section class="hero">
+        <div class="user-badge-hero" id="heroUserBadge" data-aos="fade-down" style="display: none;">
+            <span>Logged in as: <strong id="heroUsername" style="color:#fff;">User</strong></span>
+            <span style="color: rgba(255,255,255,0.2);">|</span>
+            <span class="logout-link" onclick="handleLogout()">Logout</span>
+        </div>
+        
+        <p data-aos="fade-down" style="color: #00d4ff; font-weight: 700; letter-spacing: 5px; margin-bottom: 10px; font-size: 0.9rem; text-transform: uppercase;">Premium Hosting</p>
+        <h1 data-aos="fade-up">GT <span>Nodes</span></h1>
+        <p data-aos="fade-up" data-aos-delay="100">Elite performance hosting with high-end hardware. Join our community to claim your server today.</p>
+        <div class="hero-btns" data-aos="fade-up" data-aos-delay="200" style="display:flex; gap:20px;">
+            <a href="#free" class="btn btn-blue">Free Plans</a>
+            <a href="#paid" class="btn btn-outline">Paid Plans</a>
+        </div>
+    </section>
+
+    <section id="paid" class="section">
+        <h2 data-aos="fade-up" style="color: #00d4ff;">Paid Hosting Plans</h2>
+        <div class="grid">
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Premium Starter</h3>
+                    <div class="price">₹20<span style="font-size: 1rem; color: #aaa;">/month</span></div>
+                    <p style="color: #888;">2GB RAM • 100% CPU • 10GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Buy Now</a>
+            </div>
+            
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Premium Plus</h3>
+                    <div class="price">₹40<span style="font-size: 1rem; color: #aaa;">/month</span></div>
+                    <p style="color: #888;">4GB RAM • 150% CPU • 15GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Buy Now</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Premium Pro</h3>
+                    <div class="price">₹60<span style="font-size: 1rem; color: #aaa;">/month</span></div>
+                    <p style="color: #888;">6GB RAM • 200% CPU • 20GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Buy Now</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Premium Elite</h3>
+                    <div class="price">₹80<span style="font-size: 1rem; color: #aaa;">/month</span></div>
+                    <p style="color: #888;">8GB RAM • 200% CPU • 25GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Buy Now</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Premium God</h3>
+                    <div class="price">₹100<span style="font-size: 1rem; color: #aaa;">/month</span></div>
+                    <p style="color: #888;">10GB RAM • 250% CPU • 30GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Buy Now</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Premium Titan</h3>
+                    <div class="price">₹120<span style="font-size: 1rem; color: #aaa;">/month</span></div>
+                    <p style="color: #888;">12GB RAM • 300% CPU • 30GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Buy Now</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="free" class="section">
+        <h2 data-aos="fade-up">Free Hosting Plans</h2>
+        <div class="grid">
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Starter Plan</h3>
+                    <div class="price">Free</div>
+                    <p style="color: #00d4ff; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase;">4 Invites</p>
+                    <p style="color: #888;">2GB RAM • 100% CPU • 10GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Claim Free</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Advanced Plan</h3>
+                    <div class="price">Free</div>
+                    <p style="color: #00d4ff; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase;">8 Invites</p>
+                    <p style="color: #888;">4GB RAM • 150% CPU • 15GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Claim Free</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Ultimate Plan</h3>
+                    <div class="price">Free</div>
+                    <p style="color: #00d4ff; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase;">12 Invites</p>
+                    <p style="color: #888;">6GB RAM • 200% CPU • 20GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Claim Free</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Elite Plan</h3>
+                    <div class="price">Free</div>
+                    <p style="color: #00d4ff; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase;">16 Invites</p>
+                    <p style="color: #888;">8GB RAM • 200% CPU • 25GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Claim Free</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>God Plan</h3>
+                    <div class="price">Free</div>
+                    <p style="color: #00d4ff; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase;">20 Invites</p>
+                    <p style="color: #888;">10GB RAM • 250% CPU • 30GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Claim Free</a>
+            </div>
+
+            <div class="card" data-aos="fade-up">
+                <div>
+                    <h3>Titan Plan</h3>
+                    <div class="price">Free</div>
+                    <p style="color: #00d4ff; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase;">24 Invites</p>
+                    <p style="color: #888;">12GB RAM • 300% CPU • 30GB SSD</p>
+                </div>
+                <a href="https://discord.gg/jXbvD8A7Kh" target="_blank" class="dc-btn">Claim Free</a>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({ duration: 800, once: true });
+
+        /* --- AUTH SYSTEM SCRIPT START --- */
+        const authOverlay = document.getElementById('authOverlay');
+        const registerBox = document.getElementById('registerBox');
+        const loginBox = document.getElementById('loginBox');
+        
+        const regError = document.getElementById('regError');
+        const regSuccess = document.getElementById('regSuccess');
+        const loginError = document.getElementById('loginError');
+
+        // UI Account Display Elements
+        const heroUserBadge = document.getElementById('heroUserBadge');
+        const heroUsername = document.getElementById('heroUsername');
+        const sideNavUser = document.getElementById('sideNavUser');
+        const sideNavEmail = document.getElementById('sideNavEmail');
+
+        // Function to update profile data on UI
+        function updateUIProfile() {
+            const storedUser = localStorage.getItem('username');
+            const storedEmail = localStorage.getItem('email');
+            
+            if (storedUser && storedEmail) {
+                heroUsername.innerText = storedUser;
+                sideNavUser.innerText = storedUser;
+                sideNavEmail.innerText = storedEmail;
+                heroUserBadge.style.display = 'inline-flex';
+            }
+        }
+
+        // Session check
+        if (localStorage.getItem('isLoggedIn') === 'true') {
+            authOverlay.style.display = 'none';
+            updateUIProfile();
+        }
+
+        function switchAuth(type) {
+            regError.style.display = 'none';
+            regSuccess.style.display = 'none';
+            loginError.style.display = 'none';
+            
+            if (type === 'login') {
+                registerBox.style.display = 'none';
+                loginBox.style.display = 'block';
+            } else {
+                registerBox.style.display = 'block';
+                loginBox.style.display = 'none';
+            }
+        }
+
+        function handleRegister() {
+            const user = document.getElementById('regUser').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const pass = document.getElementById('regPass').value.trim();
+
+            regError.style.display = 'none';
+            regSuccess.style.display = 'none';
+
+            if (user === '' || email === '' || pass === '') {
+                regError.innerText = 'Please fill all fields!';
+                regError.style.display = 'block';
+                return;
+            }
+
+            localStorage.setItem('username', user);
+            localStorage.setItem('email', email);
+            localStorage.setItem('password', pass);
+            
+            regSuccess.innerText = 'Registration Successful! Switching to login...';
+            regSuccess.style.display = 'block';
+            
+            setTimeout(() => {
+                switchAuth('login');
+                document.getElementById('loginEmail').value = email;
+            }, 2000);
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPass').value.trim();
+            
+            loginError.style.display = 'none';
+
+            const storedEmail = localStorage.getItem('email');
+            const storedPass = localStorage.getItem('password');
+
+            if (email === storedEmail && pass === storedPass && storedEmail !== null) {
+                localStorage.setItem('isLoggedIn', 'true');
+                authOverlay.style.display = 'none';
+                updateUIProfile();
+            } else {
+                loginError.innerText = 'Invalid Email or Password!';
+                loginError.style.display = 'block';
+            }
+        }
+
+        function handleLogout() {
+            localStorage.setItem('isLoggedIn', 'false');
+            heroUserBadge.style.display = 'none';
+            authOverlay.style.display = 'flex';
+            if (sideMenu.classList.contains('active')) {
+                toggleMenu();
+            }
+            switchAuth('login');
+        }
+        /* --- AUTH SYSTEM SCRIPT END --- */
+
+        /* --- PANEL NOTICE SCRIPT START --- */
+        const panelNoticeOverlay = document.getElementById('panelNoticeOverlay');
+
+        function showPanelNotice() {
+            toggleMenu(); // Closes sidebar menu
+            panelNoticeOverlay.style.display = 'flex';
+        }
+
+        function closePanelNotice() {
+            panelNoticeOverlay.style.display = 'none';
+        }
+
+        function proceedToPanel() {
+            panelNoticeOverlay.style.display = 'none';
+            window.open("https://free-paid.gtnodesop.qzz.io", "_blank");
+        }
+        /* --- PANEL NOTICE SCRIPT END --- */
+
+        const menuBtn = document.getElementById('menuBtn');
+        const sideMenu = document.getElementById('sideMenu');
+        
+        function toggleMenu() { 
+            menuBtn.classList.toggle('open'); 
+            sideMenu.classList.toggle('active'); 
+        }
+
+        menuBtn.addEventListener('click', (e) => { 
+            e.stopPropagation(); 
+            toggleMenu(); 
+        });
+
+        document.addEventListener('click', (e) => { 
+            if (!sideMenu.contains(e.target) && sideMenu.classList.contains('active')) {
+                toggleMenu();
+            }
+        });
+
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.style.background = 'rgba(0, 0, 0, 0.95)';
+                nav.style.padding = '10px 8%';
+            } else {
+                nav.style.background = 'rgba(255, 255, 255, 0.02)';
+                nav.style.padding = '15px 8%';
+            }
+        });
+    </script>
+</body>
+</html>
